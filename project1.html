@@ -1,0 +1,131 @@
+<!-- ============================= -->
+<!-- PROJECT 1: PN JUNCTION (ULTRA ADVANCED SIMULATION) -->
+<!-- ============================= -->
+<!DOCTYPE html>
+<html>
+<head>
+<title>PN Junction Ultra Simulator</title>
+<style>
+body{margin:0;font-family:Arial;background:#050505;color:white;text-align:center}
+h1{margin:15px}
+#controls{margin:10px}
+canvas{background:#0d0d0d;border:1px solid #333}
+input{width:250px}
+.label{margin:10px;font-size:14px;color:#ccc}
+</style>
+</head>
+<body>
+<h1>Advanced PN Junction Simulator</h1>
+
+<div id="controls">
+Voltage: <input type="range" min="-5" max="5" step="0.1" value="0" id="voltage">
+<span id="vval">0 V</span>
+<div class="label">Forward Bias → Current flows | Reverse Bias → Barrier increases</div>
+</div>
+
+<canvas id="sim" width="700" height="350"></canvas>
+
+<script>
+const canvas=document.getElementById("sim");
+const ctx=canvas.getContext("2d");
+
+let particles=[];
+
+// Create electrons & holes
+for(let i=0;i<120;i++){
+particles.push({
+x:Math.random()*700,
+y:Math.random()*350,
+type: i<60?"electron":"hole",
+speed:Math.random()*1+0.5
+});
+}
+
+let voltage=0;
+let recombinationCount=0;
+
+document.getElementById("voltage").oninput=function(){
+voltage=parseFloat(this.value);
+document.getElementById("vval").innerText=voltage.toFixed(1)+" V";
+}
+
+function draw(){
+ctx.clearRect(0,0,700,350);
+
+// Depletion region logic
+let baseWidth=60;
+let dynamicWidth=baseWidth - voltage*8;
+if(dynamicWidth<10) dynamicWidth=10;
+if(dynamicWidth>120) dynamicWidth=120;
+
+let left=350-dynamicWidth;
+let right=350+dynamicWidth;
+
+// Draw depletion region
+ctx.fillStyle="rgba(255,255,255,0.08)";
+ctx.fillRect(left,0,dynamicWidth*2,350);
+
+// Labels
+ctx.fillStyle="#888";
+ctx.fillText("P-Type",100,20);
+ctx.fillText("N-Type",550,20);
+
+particles.forEach((p,i)=>{
+
+// Draw particle
+ctx.beginPath();
+ctx.fillStyle=p.type==="electron"?"cyan":"red";
+ctx.arc(p.x,p.y,3,0,Math.PI*2);
+ctx.fill();
+
+// Movement logic
+if(p.type==="electron"){
+p.x += voltage * p.speed;
+} else {
+p.x -= voltage * p.speed;
+}
+
+// Random thermal motion
+p.y += (Math.random()-0.5)*1;
+
+// Recombination logic
+particles.forEach((other,j)=>{
+if(i!==j && p.type!==other.type){
+let dx=p.x-other.x;
+let dy=p.y-other.y;
+let dist=Math.sqrt(dx*dx+dy*dy);
+
+if(dist<5 && p.x>left && p.x<right){
+// recombine
+p.x=Math.random()*700;
+p.y=Math.random()*350;
+other.x=Math.random()*700;
+other.y=Math.random()*350;
+recombinationCount++;
+}
+}
+});
+
+// Boundaries wrap
+if(p.x<0)p.x=700;
+if(p.x>700)p.x=0;
+if(p.y<0)p.y=350;
+if(p.y>350)p.y=0;
+
+});
+
+// Current indicator
+ctx.fillStyle="white";
+let current = Math.max(0, voltage*10);
+ctx.fillText("Current Flow: "+current.toFixed(1),20,330);
+ctx.fillText("Recombination Events: "+recombinationCount,450,330);
+
+requestAnimationFrame(draw);
+}
+
+draw();
+</script>
+</body>
+</html>
+
+
